@@ -1,0 +1,3 @@
+# Conservar sdk.dir en local.properties. Solo se admite la clave pública.
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=

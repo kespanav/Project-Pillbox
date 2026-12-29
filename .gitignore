@@ -1,0 +1,32 @@
+# Gradle, Kotlin y Android Studio
+.gradle/
+.kotlin/
+**/build/
+.idea/
+*.iml
+out/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.apks
+*.log
+.DS_Store
+Thumbs.db
+
+# SDK, configuración local y claves
+local.properties
+keystore.properties
+secrets.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+.env.*
+!.env.example
+google-services.json
+**/service-account*.json
+supabase/.temp/
+supabase/.branches/
