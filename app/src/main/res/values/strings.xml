@@ -1,0 +1,48 @@
+<resources>
+    <string name="app_name" translatable="false">DOSIVIT</string>
+    <string name="brand_name" translatable="false">DOSIVIT</string>
+    <string name="login_title">¡Hola de nuevo!</string>
+    <string name="login_caption">Accede a tu pastillero personal</string>
+    <string name="register_title">Crea tu cuenta</string>
+    <string name="register_caption">Tu pastillero personal empieza aquí</string>
+    <string name="email_label">Correo electrónico</string>
+    <string name="email_hint">tu@correo.com</string>
+    <string name="name_label">Nombre completo</string>
+    <string name="name_hint">Tu nombre y apellido</string>
+    <string name="password_label">Contraseña</string>
+    <string name="password_hint">Ingresa tu contraseña</string>
+    <string name="register_password_hint">Mínimo 8 caracteres</string>
+    <string name="confirm_label">Confirmar contraseña</string>
+    <string name="confirm_hint">Repite tu contraseña</string>
+    <string name="show_password">Mostrar contraseña</string>
+    <string name="hide_password">Ocultar contraseña</string>
+    <string name="login_action">Iniciar sesión</string>
+    <string name="create_action">Crear cuenta</string>
+    <string name="new_user">¿No tienes una cuenta?</string>
+    <string name="register_link">Regístrate</string>
+    <string name="existing_user">¿Ya tienes una cuenta?</string>
+    <string name="login_link">Inicia sesión</string>
+    <string name="verify_title">Revisa tu correo</string>
+    <string name="verify_caption">Abre el enlace de confirmación que recibas en %1$s y vuelve aquí para iniciar sesión. Si ya tienes cuenta, puedes ingresar directamente.</string>
+    <string name="return_login">Volver al inicio de sesión</string>
+    <string name="signed_in_title">¡Bienvenido a Pillbox!</string>
+    <string name="signed_in_caption">Has iniciado sesión con %1$s</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="invalid_name">Escribe tu nombre.</string>
+    <string name="invalid_email">Escribe un correo electrónico válido.</string>
+    <string name="empty_password">Escribe tu contraseña.</string>
+    <string name="short_password">Usa al menos 8 caracteres.</string>
+    <string name="different_passwords">Las contraseñas no coinciden.</string>
+    <string name="invalid_credentials">Revisa tu correo y tu contraseña e inténtalo de nuevo.</string>
+    <string name="unconfirmed">Confirma tu correo antes de iniciar sesión.</string>
+    <string name="rate_limited">Demasiados intentos. Espera unos minutos e inténtalo de nuevo.</string>
+    <string name="unavailable">El registro no está disponible. Inténtalo más tarde.</string>
+    <string name="invalid_signup">No se pudo crear la cuenta. Si ya tienes una, inicia sesión.</string>
+    <string name="weak_password">Elige una contraseña más segura, con letras, números y símbolos.</string>
+    <string name="no_connection">No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="no_configuration">Falta configurar Supabase en esta instalación.</string>
+    <string name="auth_failed">No se pudo completar la solicitud. Inténtalo más tarde.</string>
+    <string name="no_access">Esta cuenta no tiene acceso. Contacta con el administrador.</string>
+    <string name="loading_label">Comprobando tu sesión</string>
+</resources>
+

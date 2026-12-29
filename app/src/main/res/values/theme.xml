@@ -1,0 +1,8 @@
+<resources>
+    <color name="launcher_back">#F3FEFC</color>
+    <style name="Theme.Pillbox" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launcher_back</item>
+        <item name="android:colorAccent">#007E78</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
