@@ -185,6 +185,19 @@ internal fun LazyListScope.directory(state: AdminState, send: Dispatch) {
                     }
                 }
             }
+            Text("Filtrar por rol", color = Slate, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                RoleFilter.entries.forEach { role ->
+                    val selected = state.roleFilter == role
+                    Box(Modifier.clip(RoundedCornerShape(30.dp)).background(if (selected) Teal else SoftWhite)
+                        .selectable(selected) { send(AdminEvent.FilterRole(role)) }
+                        .padding(horizontal = 11.dp, vertical = 11.dp)) {
+                        Text(role.label, color = if (selected) OnAccent else Slate,
+                            fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
             val count = if (rows.size == 1) "1 cuenta" else "${rows.size} cuentas"
             Text(if (state.nextPage != null) "$count entre las cargadas" else count,
                 color = Slate, fontSize = 14.sp, fontWeight = FontWeight.Medium)

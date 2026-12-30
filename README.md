@@ -55,9 +55,9 @@ Para ver el diseño con datos de prueba, abre [ProfilePreviews.kt](app/src/debug
 | Inicio y Usuarios | `admin-list-users` devuelve correo, rol, bloqueo y último acceso en páginas de 50. Las cifras, la búsqueda y los filtros se calculan sobre las páginas cargadas. Habilitado indica que no hay un bloqueo en Pillbox. |
 | Crear usuario | `admin-create-user` recibe el correo, la contraseña inicial y el rol de aplicación (`user` o `admin`). El panel pide confirmación adicional al crear otro administrador. |
 | Editar perfil | `admin-update-user` acepta el nuevo nombre y la zona horaria IANA. La lista no incluye los valores anteriores. Los campos vacíos se omiten. Un perfil nuevo requiere zona horaria. |
-| Bloquear o desbloquear | `admin-block-user` comprueba el estado antes de solicitar un cambio. |
-| Restablecer contraseña | `admin-reset-password` comprueba si se puede solicitar el enlace de recuperación. Su entrega requiere el servicio de correo de Supabase. |
-| Cerrar sesiones | `admin-force-logout` consulta la cantidad de sesiones. El administrador debe escribir `CERRAR` para cerrarlas. |
+| Bloquear o desbloquear | La RPC `pillbox_admin_session_action` comprueba el estado, protege las cuentas administrativas y controla el acceso del paciente. |
+| Restablecer contraseña | `admin-reset-password` verifica el ID y rol del paciente habilitado y actualiza su contraseña con Supabase Auth Admin. No envía enlaces ni requiere SMTP. |
+| Cerrar sesiones | La RPC `pillbox_admin_session_action` consulta la cantidad de sesiones. El administrador debe escribir `CERRAR` para cerrarlas. El paciente recibe un aviso y puede iniciar una sesión nueva. |
 | Eliminar cuenta | `admin-delete-user` comprueba las dependencias de Storage. La eliminación permanente requiere confirmar el correo exacto y escribir `ELIMINAR`. |
 | Mi cuenta | El cierre de la sesión propia se limita al dispositivo. Las cuentas de administrador están protegidas frente a las acciones dirigidas a usuarios. |
 

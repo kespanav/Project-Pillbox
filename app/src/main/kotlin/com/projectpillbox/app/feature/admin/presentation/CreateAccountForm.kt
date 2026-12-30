@@ -142,7 +142,7 @@ private fun RoleOptions(selected: NewAccountRole, enabled: Boolean, choose: (New
 }
 
 @Composable
-private fun SecretField(label: String, value: String, enabled: Boolean, last: Boolean, change: (String) -> Unit) {
+internal fun SecretField(label: String, value: String, enabled: Boolean, last: Boolean, change: (String) -> Unit) {
     val focus = LocalFocusManager.current
     var visible by remember(enabled) { mutableStateOf(false) }
     OutlinedTextField(

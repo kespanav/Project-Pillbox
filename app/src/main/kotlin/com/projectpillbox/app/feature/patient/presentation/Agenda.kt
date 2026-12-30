@@ -162,9 +162,6 @@ internal fun History(s: PatientState, send: Send) {
     Panel {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ActionButton("Diario de síntomas y reporte PDF") { send(PatientEvent.Diary) }
-            OutlinedButton(onClick = { send(PatientEvent.Caregiver) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Seguimiento del cuidador")
-            }
         }
     }
     val doses = s.box.day(s.date)

@@ -10,6 +10,8 @@ import io.github.jan.supabase.auth.exception.AuthErrorCode
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.exceptions.HttpRequestException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -28,14 +30,68 @@ internal class AuthViewModel(private val repository: AuthRepository?) : ViewMode
                 repository.sessions.collect { session ->
                     when (session) {
                         Session.Loading -> Unit
-                        Session.SignedOut -> mutableState.value = AuthState(AuthPage.Login)
+                        Session.SignedOut -> {
+                            if (state.value.page != AuthPage.Login || state.value.accessNotice == null && state.value.error == null)
+                                mutableState.value = AuthState(AuthPage.Login)
+                        }
                         Session.RefreshFailed -> mutableState.value =
                             AuthState(AuthPage.Login, error = R.string.no_connection)
-                        is Session.Active -> mutableState.value = AuthState(AuthPage.SignedIn, session.email, userId = session.id)
+                        is Session.Restricted -> restrict(session.reason)
+                        is Session.Active -> {
+                            if (state.value.page == AuthPage.SignedIn && state.value.userId == session.id) {
+                                // Una renovación del token no debe descartar la pantalla actual.
+                                continueSession(session, initial = false)
+                            } else {
+                                continueSession(session, initial = true)
+                            }
+                        }
+                    }
+                }
+            }
+            viewModelScope.launch {
+                while (isActive) {
+                    delay(5_000)
+                    val current = state.value
+                    if (current.page == AuthPage.SignedIn && !current.busy) {
+                        continueSession(Session.Active(current.email, current.userId), initial = false)
+                    } else if (current.page == AuthPage.Login && !current.busy && current.accessNotice == null) {
+                        repository.pendingNotice()?.let { reason ->
+                            if (state.value.page == AuthPage.Login && !state.value.busy) restrict(reason)
+                        }
                     }
                 }
             }
         }
+    }
+
+    private suspend fun continueSession(session: Session.Active, initial: Boolean) {
+        val api = repository ?: return
+        if (initial) mutableState.value = AuthState(AuthPage.Loading, session.email, busy = true)
+        val result = try { api.sessionAccess() }
+        catch (e: CancellationException) { throw e }
+        catch (_: Exception) {
+            if (initial) {
+                mutableState.value = AuthState(AuthPage.Login, session.email, error = R.string.session_check_failed)
+                api.discardSession()
+            }
+            return
+        }
+        if (!initial && (state.value.page != AuthPage.SignedIn || state.value.userId != session.id)) return
+        when (result) {
+            SessionAccess.Active -> if (initial) {
+                mutableState.value = AuthState(AuthPage.SignedIn, session.email, userId = session.id)
+            }
+            SessionAccess.Closed, SessionAccess.Blocked -> restrict(result)
+            SessionAccess.Invalid -> {
+                mutableState.value = AuthState(AuthPage.Login, session.email, error = R.string.no_access)
+                api.discardSession()
+            }
+        }
+    }
+
+    private suspend fun restrict(reason: SessionAccess) {
+        mutableState.value = AuthState(AuthPage.Login, state.value.email, accessNotice = reason)
+        repository?.discardSession()
     }
 
     fun switchPage(email: String) {
@@ -50,7 +106,8 @@ internal class AuthViewModel(private val repository: AuthRepository?) : ViewMode
     }
 
     fun clearError() {
-        if (state.value.error != null) mutableState.update { it.copy(error = null) }
+        if (state.value.error != null || state.value.accessNotice != null)
+            mutableState.update { it.copy(error = null, accessNotice = null) }
     }
 
     fun submit(name: String, email: String, password: String) {
@@ -83,7 +140,9 @@ internal class AuthViewModel(private val repository: AuthRepository?) : ViewMode
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                mutableState.update { it.copy(error = authMessage(error)) }
+                if (error is AuthRestException && error.errorCode == AuthErrorCode.UserBanned) {
+                    restrict(SessionAccess.Blocked)
+                } else mutableState.update { it.copy(error = authMessage(error)) }
             } finally {
                 mutableState.update { it.copy(busy = false) }
             }

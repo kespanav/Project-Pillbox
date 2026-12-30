@@ -47,13 +47,24 @@ internal class AdminController(
         val state = current
         when (event) {
             is AdminEvent.Navigate -> current = state.copy(
-                tab = event.tab, settingsOpen = false, filter = event.filter, query = "", action = null, selectedId = null,
+                tab = event.tab, settingsOpen = false, filter = event.filter, roleFilter = RoleFilter.All, query = "", action = null, selectedId = null,
                 check = null, problem = null, notice = null,
             )
             AdminEvent.OpenSettings -> current = state.copy(settingsOpen = true, action = null, selectedId = null,
                 problem = null, notice = null)
             is AdminEvent.Search -> current = state.copy(query = event.term)
             is AdminEvent.Filter -> current = state.copy(filter = event.filter)
+            is AdminEvent.FilterRole -> {
+                current = state.copy(roleFilter = event.role)
+                if (event.role != RoleFilter.All && state.nextPage != null) request {
+                    while (current.nextPage != null) {
+                        val page = requireNotNull(current.nextPage)
+                        val rows = repository.users(page)
+                        current = current.copy(users = (current.users + rows).distinctBy { it.id },
+                            nextPage = if (rows.size == PAGE_SIZE) page + 1 else null)
+                    }
+                }
+            }
             is AdminEvent.Select -> if (state.users.any { it.id == event.id }) {
                 current = state.copy(selectedId = event.id, action = null, check = null, problem = null, notice = null)
             }
@@ -85,7 +96,8 @@ internal class AdminController(
                     val notice = repository.submit(event)
                     val next = current.copy(action = null, check = null, notice = notice)
                     current = when (event.action) {
-                        Action.Create -> next.copy(tab = Tab.Users, selectedId = null, query = "", filter = UserFilter.All)
+                        Action.Create -> next.copy(tab = Tab.Users, selectedId = null, query = "", filter = UserFilter.All,
+                            roleFilter = RoleFilter.All)
                         Action.Delete -> next.copy(
                             selectedId = null, users = next.users.filterNot { it.id == event.targetId },
                         )

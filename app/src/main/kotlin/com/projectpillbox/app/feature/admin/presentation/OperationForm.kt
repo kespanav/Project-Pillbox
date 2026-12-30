@@ -37,10 +37,11 @@ internal fun OperationForm(state: AdminState, action: Action, send: Dispatch) {
     var email by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var zone by remember { mutableStateOf("") }
-    var confirmation by remember { mutableStateOf("") }
+    var confirmation by remember(action, target?.id) { mutableStateOf("") }
+    var password by remember(action, target?.id) { mutableStateOf("") }
     var invalid by remember { mutableStateOf<String?>(null) }
     val ready = !state.busy
-    val submit = AdminEvent.Submit(action, target?.id, email, name, zone, confirmation)
+    val submit = AdminEvent.Submit(action, target?.id, email, name, zone, confirmation, password = password)
     val permitted = !(action == Action.Delete && check.hasFiles) &&
         !(action == Action.Logout && check.sessions == 0)
     fun edit() {
@@ -77,6 +78,11 @@ internal fun OperationForm(state: AdminState, action: Action, send: Dispatch) {
                     AdminField("Confirma el correo", email, { email = it; edit() },
                         keyboard = KeyboardType.Email, enabled = ready)
                 }
+                Action.Reset -> {
+                    SecretField("Nueva contraseña", password, ready, false) { password = it; edit() }
+                    SecretField("Confirmar contraseña", confirmation, ready, true) { confirmation = it; edit() }
+                    Text("Mínimo 8 caracteres. No se enviará ningún correo.", color = Slate, fontSize = 13.sp)
+                }
                 else -> Unit
             }
             if (permitted && (action == Action.Delete || action == Action.Logout)) {
@@ -88,14 +94,20 @@ internal fun OperationForm(state: AdminState, action: Action, send: Dispatch) {
                 ActionButton(
                     when (action) {
                         Action.Edit -> "Guardar cambios"
-                        Action.Reset -> "Solicitar enlace"
+                        Action.Reset -> "Guardar nueva contraseña"
                         else -> action.title()
                     },
                     enabled = ready, danger = action.dangerous,
                 ) {
                     focus.clearFocus()
                     invalid = submit.invalidReason(target, check)
-                    if (invalid == null) send(submit)
+                    if (invalid == null) {
+                        send(submit)
+                        if (action == Action.Reset) {
+                            password = ""
+                            confirmation = ""
+                        }
+                    }
                 }
             }
             TextButton(onClick = { send(AdminEvent.Back) }, enabled = ready, modifier = Modifier.fillMaxWidth()) {
@@ -108,7 +120,7 @@ internal fun OperationForm(state: AdminState, action: Action, send: Dispatch) {
 private fun explanation(action: Action, check: Check) = when (action) {
     Action.Create -> error("El alta tiene un formulario propio.")
     Action.Edit -> "Escribe solo los datos que quieras cambiar. Si es la primera vez que se crea el perfil, indica también una zona horaria."
-    Action.Reset -> "Se solicitará un enlace al correo de la cuenta para que su titular elija una nueva contraseña. El envío depende de la configuración de correo de Supabase."
+    Action.Reset -> "Define una nueva contraseña para esta cuenta. Sustituirá la contraseña anterior y el paciente podrá iniciar sesión con la nueva."
     Action.Block -> "El usuario perderá el acceso a Pillbox. Sus datos se conservarán y podrás desbloquear la cuenta después."
     Action.Unblock -> "El usuario podrá volver a iniciar sesión en Pillbox."
     Action.Logout -> when (check.sessions) {

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.projectpillbox.app.R
 
 internal enum class AuthPage { Loading, Login, Register, Confirm, SignedIn }
+internal enum class SessionAccess { Active, Closed, Blocked, Invalid }
 
 internal data class AuthState(
     val page: AuthPage = AuthPage.Loading,
@@ -11,6 +12,7 @@ internal data class AuthState(
     val busy: Boolean = false,
     @param:StringRes val error: Int? = null,
     val userId: String = "",
+    val accessNotice: SessionAccess? = null,
 )
 
 internal enum class Field { Name, Email, Password, Repeat }

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.projectpillbox.app.R
 import com.projectpillbox.app.feature.auth.AuthPage
 import com.projectpillbox.app.feature.auth.AuthState
+import com.projectpillbox.app.feature.auth.SessionAccess
 import com.projectpillbox.app.feature.auth.Field
 import com.projectpillbox.app.feature.auth.InvalidField
 import com.projectpillbox.app.feature.auth.validate
@@ -82,6 +83,17 @@ internal fun AuthScreen(
                     }
                 }
             }
+        }
+        state.accessNotice?.let { reason ->
+            val blocked = reason == SessionAccess.Blocked
+            AlertDialog(
+                onDismissRequest = {},
+                containerColor = AppSurface,
+                title = { Text(if (blocked) "Cuenta bloqueada" else "Sesión cerrada", color = Ink, fontWeight = FontWeight.Bold) },
+                text = { Text(if (blocked) "Tu cuenta está bloqueada por un administrador. Contacta con el administrador para recuperar el acceso."
+                    else "Tu sesión ha sido cerrada por un administrador. Puedes volver a iniciar sesión con tus credenciales.", color = Slate) },
+                confirmButton = { Button(onClick = onClearError) { Text("Aceptar") } },
+            )
         }
     }
 }

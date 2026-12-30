@@ -104,6 +104,40 @@ class AuthTest {
     }
 
     @Test
+    fun administratorLogoutShowsNoticeAndAllowsNewSession() {
+        model.submit("", account, "password")
+        dispatcher.scheduler.runCurrent()
+        api.access = SessionAccess.Closed
+        dispatcher.scheduler.advanceTimeBy(5_000)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(AuthPage.Login, model.state.value.page)
+        assertEquals(SessionAccess.Closed, model.state.value.accessNotice)
+        model.clearError()
+        api.access = SessionAccess.Active
+        model.submit("", account, "password")
+        dispatcher.scheduler.runCurrent()
+        assertEquals(AuthPage.SignedIn, model.state.value.page)
+    }
+
+    @Test
+    fun blockedPatientCannotEnterUntilUnblocked() {
+        api.access = SessionAccess.Blocked
+        model.submit("", account, "password")
+        dispatcher.scheduler.runCurrent()
+        assertEquals(AuthPage.Login, model.state.value.page)
+        assertEquals(SessionAccess.Blocked, model.state.value.accessNotice)
+        model.clearError()
+        model.submit("", account, "password")
+        dispatcher.scheduler.runCurrent()
+        assertEquals(SessionAccess.Blocked, model.state.value.accessNotice)
+        model.clearError()
+        api.access = SessionAccess.Active
+        model.submit("", account, "password")
+        dispatcher.scheduler.runCurrent()
+        assertEquals(AuthPage.SignedIn, model.state.value.page)
+    }
+
+    @Test
     fun missingConfigurationNeverSimulatesSuccess() {
         val missing = AuthViewModel(null)
         missing.submit("", account, "password")
@@ -115,6 +149,8 @@ class AuthTest {
         var attempts = 0
         var needsConfirmation = true
         var offline = false
+        var access = SessionAccess.Active
+        override suspend fun sessionAccess() = access
         override suspend fun signIn(email: String, password: String) {
             attempts++
             if (offline) throw IOException()

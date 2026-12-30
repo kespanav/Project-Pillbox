@@ -43,6 +43,7 @@
     <string name="no_configuration">Falta configurar Supabase en esta instalación.</string>
     <string name="auth_failed">No se pudo completar la solicitud. Inténtalo más tarde.</string>
     <string name="no_access">Esta cuenta no tiene acceso. Contacta con el administrador.</string>
+    <string name="session_check_failed">No se pudo verificar tu sesión. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="loading_label">Comprobando tu sesión</string>
 </resources>
 

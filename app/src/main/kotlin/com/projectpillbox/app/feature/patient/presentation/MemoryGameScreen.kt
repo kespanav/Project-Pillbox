@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -14,6 +16,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
@@ -204,21 +210,46 @@ internal fun MemoryGameScreen(session: MemoryGameSession?) {
             if (session.ranks.isEmpty() && !session.loading && !session.rankingError) {
                 Text("Todavía no hay récords. ¡Sé el primero!", color = Slate, fontSize = 14.sp)
             }
-            session.ranks.forEach { rank ->
-                Row(Modifier.fillMaxWidth().background(if (rank.mine) Mint else Color.Transparent, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 8.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(33.dp).background(if (rank.position == 1) Teal else Mint, CircleShape),
-                        contentAlignment = Alignment.Center) {
-                        Text(rank.position.toString(), color = if (rank.position == 1) OnAccent else Teal,
-                            fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            val rankingScroll = rememberScrollState()
+            val scrollbarColor = Teal
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 260.dp)
+                    .drawWithContent {
+                        drawContent()
+                        val max = rankingScroll.maxValue
+                        if (max in 1 until Int.MAX_VALUE) {
+                            val width = 4.dp.toPx()
+                            val thumb = (size.height * size.height / (size.height + max))
+                                .coerceIn(minOf(24.dp.toPx(), size.height), size.height)
+                            val x = size.width - width
+                            drawRoundRect(scrollbarColor.copy(alpha = .15f),
+                                topLeft = Offset(x, 0f), size = Size(width, size.height),
+                                cornerRadius = CornerRadius(width / 2))
+                            drawRoundRect(scrollbarColor.copy(alpha = .75f),
+                                topLeft = Offset(x, (size.height - thumb) * rankingScroll.value / max),
+                                size = Size(width, thumb), cornerRadius = CornerRadius(width / 2))
+                        }
                     }
-                    Column(Modifier.weight(1f)) {
-                        Text(rank.alias, color = Ink, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(recordDate(rank.achievedAt), color = Slate, fontSize = 11.sp)
-                        if (rank.mine) Text("Tú", color = Slate, fontSize = 11.sp)
+                    .verticalScroll(rankingScroll)
+                    .padding(end = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                session.ranks.forEach { rank ->
+                    Row(Modifier.fillMaxWidth().background(if (rank.mine) Mint else Color.Transparent, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 8.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(33.dp).background(if (rank.position == 1) Teal else Mint, CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            Text(rank.position.toString(), color = if (rank.position == 1) OnAccent else Teal,
+                                fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(rank.alias, color = Ink, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(recordDate(rank.achievedAt), color = Slate, fontSize = 11.sp)
+                            if (rank.mine) Text("Tú", color = Slate, fontSize = 11.sp)
+                        }
+                        Text(memoryTime(rank.millis), color = Teal, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
-                    Text(memoryTime(rank.millis), color = Teal, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }

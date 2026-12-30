@@ -9,6 +9,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -17,6 +21,7 @@ import com.projectpillbox.app.feature.admin.presentation.*
 import com.projectpillbox.app.feature.auth.presentation.*
 import com.projectpillbox.app.feature.patient.*
 import com.projectpillbox.app.core.preferences.BrandingRuntime
+import com.projectpillbox.app.feature.profile.presentation.LocalAccountProfile
 import kotlinx.coroutines.*
 import java.time.Instant
 import java.time.ZoneId
@@ -33,22 +38,47 @@ internal fun SymptomDialog(session: FollowUpSession, dose: Dose?, close: () -> U
     var severity by remember { mutableIntStateOf(3) }
     var notes by remember { mutableStateOf("") }
     val none = noSymptoms in choices
+    val symptomScroll = rememberScrollState()
+    val scrollbarColor = Teal
     AlertDialog(onDismissRequest = { if (!session.diaryBusy) close() }, containerColor = AppSurface,
         title = { SectionTitle("¿Cómo te has sentido?") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 dose?.let { Text("Toma registrada: ${it.title}", color = Slate) }
                 Text("Selecciona lo que has experimentado. No significa que el medicamento sea la causa.", color = Ink)
-                symptomChoices.forEach { choice ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = choice in choices, onCheckedChange = { checked ->
-                            choices = when {
-                                !checked -> choices - choice
-                                choice == noSymptoms -> setOf(choice)
-                                else -> choices - noSymptoms + choice
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 184.dp)
+                        .drawWithContent {
+                            drawContent()
+                            val max = symptomScroll.maxValue
+                            if (max in 1 until Int.MAX_VALUE) {
+                                val width = 4.dp.toPx()
+                                val thumb = (size.height * size.height / (size.height + max))
+                                    .coerceIn(minOf(24.dp.toPx(), size.height), size.height)
+                                val x = size.width - width
+                                drawRoundRect(scrollbarColor.copy(alpha = .15f),
+                                    topLeft = Offset(x, 0f), size = Size(width, size.height),
+                                    cornerRadius = CornerRadius(width / 2))
+                                drawRoundRect(scrollbarColor.copy(alpha = .75f),
+                                    topLeft = Offset(x, (size.height - thumb) * symptomScroll.value / max),
+                                    size = Size(width, thumb), cornerRadius = CornerRadius(width / 2))
                             }
-                        }, enabled = !session.diaryBusy)
-                        Text(choice, color = Ink)
+                        }
+                        .verticalScroll(symptomScroll)
+                        .padding(end = 10.dp)
+                ) {
+                    symptomChoices.forEach { choice ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = choice in choices, onCheckedChange = { checked ->
+                                choices = when {
+                                    !checked -> choices - choice
+                                    choice == noSymptoms -> setOf(choice)
+                                    else -> choices - noSymptoms + choice
+                                }
+                            }, enabled = !session.diaryBusy)
+                            Text(choice, color = Ink)
+                        }
                     }
                 }
                 if (choices.isNotEmpty() && !none) {
@@ -61,7 +91,7 @@ internal fun SymptomDialog(session: FollowUpSession, dose: Dose?, close: () -> U
                         color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
                 OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text("Observaciones (opcional)") },
-                    modifier = Modifier.fillMaxWidth(), enabled = !session.diaryBusy, minLines = 2)
+                    modifier = Modifier.fillMaxWidth(), enabled = !session.diaryBusy, minLines = 1, maxLines = 3)
                 session.diaryError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -77,6 +107,8 @@ internal fun SymptomDialog(session: FollowUpSession, dose: Dose?, close: () -> U
 internal fun DiaryScreen(s: PatientState, session: FollowUpSession?) {
     if (session == null) return
     val ctx = LocalContext.current
+    val generatedBy = LocalAccountProfile.current.name?.takeIf { it.isNotBlank() }
+        ?: s.box.displayName.ifBlank { s.email }
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
     var remove by remember { mutableStateOf<SymptomEntry?>(null) }
@@ -101,8 +133,10 @@ internal fun DiaryScreen(s: PatientState, session: FollowUpSession?) {
                     try {
                         val entries = session.entries
                         val period = days
-                        val brand = BrandingRuntime.settings.appName
-                        val uri = withContext(Dispatchers.IO) { createFollowUpPdf(ctx, s, entries, period, brand) }
+                        val branding = BrandingRuntime.settings
+                        val uri = withContext(Dispatchers.IO) {
+                            createFollowUpPdf(ctx, s, entries, period, branding, generatedBy)
+                        }
                         val intent = Intent(Intent.ACTION_SEND).setType("application/pdf")
                             .putExtra(Intent.EXTRA_STREAM, uri)
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

@@ -44,6 +44,16 @@ internal class SupabaseAdminRemote(
     }
 
     override suspend fun post(function: String, body: JsonObject) = authenticated {
+        if (function == "admin-force-logout" || function == "admin-block-user") {
+            val result = client.postgrest.rpc("pillbox_admin_session_action", buildJsonObject {
+                put("p_user_id", body.getValue("user_id").jsonPrimitive.content)
+                put("p_action", body.getValue("action").jsonPrimitive.content)
+                body.text("confirmation")?.let { put("p_confirmation", it) }
+            })
+            val response = Json.parseToJsonElement(result.data).jsonObject
+            response.text("error")?.let { throw serverProblem(400, it) }
+            return@authenticated response
+        }
         // El SDK adjunta el token de la sesión actual. Nunca se envían roles ni claves administrativas.
         val response = client.functions.invoke(function) {
             contentType(ContentType.Application.Json)
@@ -61,7 +71,8 @@ internal fun serverProblem(status: Int, code: String?): AdminProblem {
         "invalid_password", "weak_password" -> "La contraseña no cumple los requisitos de Supabase. Prueba con otra más segura."
         "invalid_email" -> "Revisa el correo electrónico."
         "invalid_role" -> "Elige Paciente o Administrador."
-        "Envía únicamente el campo email.", "invalid_fields" -> "Actualiza la función admin-create-user de Supabase."
+        "Envía únicamente el campo email.", "invalid_fields" -> "Actualiza la función administrativa correspondiente en Supabase."
+        "password_update_uncertain" -> "No se pudo confirmar el cambio de contraseña. Comprueba el acceso de la cuenta antes de reintentar."
         "creation_uncertain" -> "Comprueba el listado de usuarios y su rol antes de volver a intentar el alta."
         "storage_blocked", "dependent_records" -> "Hay archivos o registros vinculados que impiden eliminar la cuenta."
         "confirmation_mismatch" -> "El correo no coincide. Vuelve a consultar la cuenta."
@@ -144,8 +155,10 @@ internal class AdminRepository(private val remote: AdminRemote) {
                 Action.Reset -> put("action", "check")
             }
         }
+        if (action == Action.Reset && (result.text("action") != "check" || result.flag("updated") != false))
+            throw AdminProblem("Actualiza la función admin-reset-password de Supabase.")
         if (result.text("user_id") != user.id ||
-            (action != Action.Reset && result.text("email") != user.email) ||
+            (result.text("email") != user.email) ||
             ("blocked" in result && result.flag("blocked") != user.blocked)
         ) throw AdminProblem("Los datos cambiaron. Actualiza la lista antes de continuar.")
         return when (action) {
@@ -158,7 +171,7 @@ internal class AdminRepository(private val remote: AdminRemote) {
                 Check(hasFiles = requireNotNull(result.flag("storage_blocked")))
             }
             Action.Reset -> {
-                require(result.flag("eligible") == true && result.flag("requested") == false)
+                require(result.flag("eligible") == true && result.flag("blocked") == false)
                 Check()
             }
             else -> {
@@ -180,7 +193,10 @@ internal class AdminRepository(private val remote: AdminRemote) {
                     if (input.name.isNotBlank()) put("display_name", input.name.trim())
                     if (input.zone.isNotBlank()) put("time_zone", input.zone.trim())
                 }
-                Action.Reset -> put("action", "request")
+                Action.Reset -> {
+                    put("action", "update")
+                    put("password", input.password)
+                }
                 Action.Logout -> {
                     put("action", "logout")
                     put("confirmation", input.confirmation)
@@ -217,8 +233,9 @@ internal class AdminRepository(private val remote: AdminRemote) {
                 if (block) "Cuenta bloqueada." else "Cuenta desbloqueada."
             }
             Action.Reset -> {
-                require(result.flag("requested") == true)
-                "Se solicitó el correo de recuperación. El usuario debe abrir el enlace."
+                require(result.text("user_id") == input.targetId &&
+                    result.text("action") == "update" && result.flag("updated") == true)
+                "Contraseña actualizada correctamente."
             }
             Action.Logout -> {
                 require(result.text("action") == "logout")

@@ -45,8 +45,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val brandingStore = remember { BrandingSettingsStore(applicationContext) }
             val model = viewModel {
-                AuthViewModel(container.supabase?.auth?.let { auth ->
-                    SupabaseAuthRepository(auth) { PillboxReminders.clear(applicationContext) }
+                AuthViewModel(container.supabase?.let { supabase ->
+                    SupabaseAuthRepository(supabase.auth, supabase, applicationContext) { PillboxReminders.clear(applicationContext) }
                 })
             }
             val state by model.state.collectAsStateWithLifecycle()

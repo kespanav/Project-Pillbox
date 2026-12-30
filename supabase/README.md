@@ -23,6 +23,18 @@ La foto se recorta a un cuadrado de hasta 512 píxeles por lado, se codifica com
 
 Para verificarlo, guarda los datos de una cuenta de prueba, cierra sesión y vuelve a entrar. Comprueba que la foto se conserva y que otra cuenta inicia con sus propios datos. Repite la prueba al cambiar o quitar la foto. No hace falta desplegar una Edge Function para este apartado.
 
+## Sesiones administrativas y bloqueos
+
+Ejecuta [20261230000100_admin_session_notices.sql](migrations/20261230000100_admin_session_notices.sql) en SQL Editor antes de instalar la app actualizada. El panel usa las RPC nuevas para cerrar sesiones y bloquear o desbloquear pacientes, sin desplegar Edge Functions adicionales. El acceso se revalida al iniciar sesión y cada cinco segundos mientras la app está activa y tiene conexión. Los tickets privados por sesión solo permiten consultar el motivo de invalidación hasta 30 días; no permiten iniciar sesión ni consultar datos de la cuenta. No es una notificación push: el aviso se muestra al detectar el cambio o al abrir nuevamente la app con conexión.
+
+Prueba con dos dispositivos: cierra la sesión del paciente desde el administrador, acepta el aviso en el paciente y entra con sus credenciales. Bloquea la cuenta, verifica que no entra, desbloquéala y vuelve a iniciar sesión. Se conserva la protección de otras cuentas administrativas. Los bloqueos independientes realizados directamente en Authentication no se modifican desde este panel.
+
+## Restablecer contraseña desde el panel
+
+En **Edge Functions → admin-reset-password → Code**, reemplaza o crea `index.ts` con [la función](functions/admin-reset-password/index.ts) y despliega con JWT activado. No requiere una migración adicional; usa los roles y la comprobación de sesión existentes. Actualiza también la app.
+
+El administrador puede elegir un paciente habilitado, escribir una nueva contraseña y confirmarla. La función valida el ID y vuelve a comprobar el rol del solicitante y del destino antes de llamar a Auth Admin. No modifica correo, rol ni datos del paciente y no depende de SMTP. Las cuentas administrativas y bloqueadas permanecen protegidas. La operación no incluye un cierre de sesiones adicional; usa la opción de cerrar sesiones si corresponde.
+
 ## Altas de pacientes y administradores
 
 Esta actualización requiere las tablas y las políticas de los pasos 4 y 4B. Conserva las cuentas, los roles existentes y la gestión de pacientes. Solo cambia la creación de cuentas nuevas.

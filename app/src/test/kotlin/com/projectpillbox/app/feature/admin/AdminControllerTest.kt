@@ -150,8 +150,16 @@ class AdminControllerTest {
         assertEquals("check", remote.calls.last().second.getValue("action").jsonPrimitive.content)
         model.dispatch(AdminEvent.Submit(Action.Reset, target))
         testScheduler.runCurrent()
-        assertEquals("request", remote.calls.last().second.getValue("action").jsonPrimitive.content)
-        assertNotNull(model.state.value.notice)
+        assertEquals("check", remote.calls.last().second.getValue("action").jsonPrimitive.content)
+        assertNotNull(model.state.value.problem)
+        model.dispatch(AdminEvent.Submit(Action.Reset, target, password = "Ejemplo123", confirmation = "Otra12345"))
+        testScheduler.runCurrent()
+        assertEquals("check", remote.calls.last().second.getValue("action").jsonPrimitive.content)
+        model.dispatch(AdminEvent.Submit(Action.Reset, target, password = "Ejemplo123", confirmation = "Ejemplo123"))
+        testScheduler.runCurrent()
+        assertEquals(buildJsonObject { put("user_id", target); put("action", "update"); put("password", "Ejemplo123") },
+            remote.calls.last().second)
+        assertEquals("Contraseña actualizada correctamente.", model.state.value.notice)
     }
 
     @Test
@@ -204,6 +212,19 @@ class AdminControllerTest {
         assertEquals("2", remote.calls.last().second.getValue("page").jsonPrimitive.content)
     }
 
+    @Test
+    fun filtersByRoleWithoutChangingStatusFilter() = runTest {
+        val model = start()
+        model.dispatch(AdminEvent.Navigate(Tab.Users, UserFilter.Enabled))
+        model.dispatch(AdminEvent.FilterRole(RoleFilter.Admin))
+        assertTrue(model.state.value.filtered.isNotEmpty())
+        assertTrue(model.state.value.filtered.all { it.role == "admin" && it.blocked == false })
+        model.dispatch(AdminEvent.FilterRole(RoleFilter.Patient))
+        assertEquals(listOf(target), model.state.value.filtered.map { it.id })
+        model.dispatch(AdminEvent.FilterRole(RoleFilter.All))
+        assertEquals(UserFilter.Enabled, model.state.value.filter)
+    }
+
     private inner class FakeRemote : AdminRemote {
         var role: String? = "admin"
         var deny = false
@@ -246,7 +267,10 @@ class AdminControllerTest {
                         put("role", if (wrongRole) "user" else body.getValue("role").jsonPrimitive.content)
                     }
                     "admin-update-user" -> put("result", "updated")
-                    "admin-reset-password" -> { put("eligible", true); put("requested", action == "request") }
+                    "admin-reset-password" -> {
+                        put("action", action); put("email", email); put("blocked", false)
+                        put("eligible", true); put("updated", action == "update")
+                    }
                     "admin-block-user" -> {
                         put("email", email); put("action", action); put("blocked", action == "block")
                     }
