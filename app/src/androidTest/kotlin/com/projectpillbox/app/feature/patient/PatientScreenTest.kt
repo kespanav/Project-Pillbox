@@ -30,6 +30,13 @@ class PatientScreenTest {
             override suspend fun archive(medicine: Medicine) {
                 data = data.copy(medicines = listOf(medicine.copy(archived = !medicine.archived)))
             }
+            override suspend fun deleteArchived(ids: Set<String>) {
+                check(data.medicines.filter { it.id in ids }.all { it.archived })
+                data = data.copy(
+                    medicines = data.medicines.filterNot { it.id in ids },
+                    schedules = data.schedules.filterNot { it.medicineId in ids },
+                )
+            }
             override suspend fun save(plan: Plan, previous: Set<Int>) = error("Escritura inesperada")
         }
         compose.setContent {
